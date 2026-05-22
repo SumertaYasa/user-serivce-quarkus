@@ -82,9 +82,86 @@ public class UserService {
 
    // TODO: Ngoding functionGetAll bersama
 
+    public List<UserResponse> getAll() {
+        List<User> users = userRepository.listAll();
+        List<UserResponse> responses = new ArrayList<>();
+        for (User user : users) {
+            responses.add(mapToResponse(user));
+        }
+        return responses;
+    }
+
     // TODO: Ngoding functionGetById bersama
+    public UserResponse getUserById(Long id){
+        User user = userRepository.findById(id);
+        if(user == null){
+            throw new NotFoundException("User not found");
+        }
+        return  mapToResponse(user);
+    }
 
     // TODO: Buat method Update, handle perubahan role (hapus profile lama & buat baru)
+    @Transactional
+    public UserResponse update(Long id, RegisterRequest request){
+        User user = userRepository.findById(id);
+        if(user == null){
+            throw new NotFoundException("User not found");
+        }
+
+        Role oldRole = user.getRole();
+
+        user.setName(request.name);
+        user.setEmail(request.email);
+        user.setPhone(request.phone);
+        user.setRole(request.role);
+
+        if(request.password != null && !request.password.isBlank()){
+            String hashed = BCrypt.hashpw(request.password, BCrypt.gensalt());
+            user.setPassword(hashed);
+        }
+
+        // HANYA JIKA ROLE BERUBAH
+        if(oldRole != request.role){
+
+            //HAPUS PROFILE LAMA
+            switch (oldRole){
+                case DRIVER:
+                    driverProfileRepository.find("user", user)
+                            .firstResultOptional()
+                            .ifPresent(driverProfileRepository::delete);
+                    break;
+
+                case CUSTOMER:
+                    customerProfileRepository.find("user", user)
+                            .firstResultOptional()
+                            .ifPresent(customerProfileRepository::delete);
+                    break;
+            }
+
+            //BUAT PROFILE BARU
+            switch (request.role){
+                case DRIVER:
+                    DriverProfile driver = new DriverProfile();
+                    driver.setUser(user);
+                    driver.setVehicleType("DEFAULT");
+                    driver.setLicensePlate("DEFAULT");
+                    driverProfileRepository.persist(driver);
+
+
+                case CUSTOMER:
+                    CustomerProfile customer = new CustomerProfile();
+                    customer.setUser(user);
+                    customer.setAddress("DEFAULT");
+                    customerProfileRepository.persist(customer);
+                    break;
+
+                default:
+                    break;
+            }
+        }
+
+        return mapToResponse(user);
+    }
 
 
     @Transactional
@@ -94,8 +171,22 @@ public class UserService {
             throw new NotFoundException("User not found");
         }
 
-        // TODO: Perbaiki error: saat delete user, pastikan semua profile terhapus
+        // hapus profile dulu
+        DriverProfile driver = driverProfileRepository
+                .find("user.id", user.getId())
+                .firstResult();
 
+        if(driver != null){
+            driverProfileRepository.delete(driver);
+        }
+
+        CustomerProfile customer = customerProfileRepository
+                .find("user.id", user.getId())
+                .firstResult();
+
+        if(customer != null){
+            customerProfileRepository.delete(customer);
+        }
 
         userRepository.delete(user);
     }

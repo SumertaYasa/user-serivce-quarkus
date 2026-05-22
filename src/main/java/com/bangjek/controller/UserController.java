@@ -2,6 +2,7 @@ package com.bangjek.controller;
 
 import com.bangjek.DTO.request.RegisterRequest;
 import com.bangjek.DTO.response.UserResponse;
+import com.bangjek.repository.UserRepository;
 import com.bangjek.service.UserService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -26,12 +27,12 @@ public class UserController {
     @GET
     @Path("/{id}")
     public  UserResponse getById(@PathParam("id") Long id){
-        return null;
+        return userService.getById(id);
     }
 
     @GET
-    public List<UserResponse> getAll(){
-        return  null;
+    public List<UserResponse> getAll() {
+        return userService.getAll();
     }
 
 //   TODO: Buat Controller untuk Update
