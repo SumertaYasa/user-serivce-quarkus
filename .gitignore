@@ -43,3 +43,8 @@ nb-configuration.xml
 /.quarkus/cli/plugins/
 # TLS Certificates
 .certs/
+
+
+# sepakat
+.mvn/wrapper/maven-wrapper.properties
+src/main/resources/application.properties

@@ -4,7 +4,6 @@ import com.bangjek.DTO.request.RegisterRequest;
 import com.bangjek.DTO.response.UserResponse;
 import com.bangjek.entity.CustomerProfile;
 import com.bangjek.entity.DriverProfile;
-import com.bangjek.entity.Role;
 import com.bangjek.entity.User;
 import com.bangjek.repository.CustomerProfileRepository;
 import com.bangjek.repository.DriverProfileRepository;
@@ -81,8 +80,22 @@ public class UserService {
     }
 
    // TODO: Ngoding functionGetAll bersama
+    public List<UserResponse> getAll(){
+            List<User> users = userRepository.listAll();
+            List<UserResponse> responses = new ArrayList<>();
+            for(User user : users){
+                responses.add(mapToResponse(user));
+            }
+            return responses;
+    }
 
-    // TODO: Ngoding functionGetById bersama
+    public UserResponse getById(Long id){
+        User user = userRepository.findById(id);
+        if(user == null){
+            throw new NotFoundException("User not found");
+        }
+        return mapToResponse(user);
+    }
 
     // TODO: Buat method Update, handle perubahan role (hapus profile lama & buat baru)
 
