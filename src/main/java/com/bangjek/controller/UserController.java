@@ -1,6 +1,7 @@
 package com.bangjek.controller;
 
 import com.bangjek.DTO.request.RegisterRequest;
+import com.bangjek.DTO.request.UpdateUserRequest;
 import com.bangjek.DTO.response.UserResponse;
 import com.bangjek.service.UserService;
 import jakarta.inject.Inject;
@@ -33,13 +34,15 @@ public class UserController {
         return userService.getAll();
     }
 
-//   TODO: Buat Controller untuk Update
-
+    @PUT
+    @Path("/{id}")
+    public UserResponse update(@PathParam("id") Long id, @Valid UpdateUserRequest request) {
+        return userService.update(id, request);
+    }
 
     @DELETE
     @Path("/{id}")
     public void deleteById(@PathParam("id") Long id){
-
         userService.delete(id);
     }
 

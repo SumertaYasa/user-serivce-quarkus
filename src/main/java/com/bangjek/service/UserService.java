@@ -1,9 +1,11 @@
 package com.bangjek.service;
 
 import com.bangjek.DTO.request.RegisterRequest;
+import com.bangjek.DTO.request.UpdateUserRequest;
 import com.bangjek.DTO.response.UserResponse;
 import com.bangjek.entity.CustomerProfile;
 import com.bangjek.entity.DriverProfile;
+import com.bangjek.entity.Role;
 import com.bangjek.entity.User;
 import com.bangjek.repository.CustomerProfileRepository;
 import com.bangjek.repository.DriverProfileRepository;
@@ -97,8 +99,54 @@ public class UserService {
         return mapToResponse(user);
     }
 
-    // TODO: Buat method Update, handle perubahan role (hapus profile lama & buat baru)
+    @Transactional
+    public UserResponse update(Long id, UpdateUserRequest request) {
+        User user = userRepository.findById(id);
+        if(user == null){
+            throw new NotFoundException("User not found");
+        }
 
+        if(!user.getEmail().equals(request.email) && userRepository.existsByEmail(request.email)){
+            throw new BadRequestException("Email already exists");
+        }
+        if(!user.getPhone().equals(request.phone) && userRepository.existsByPhone(request.phone)){
+            throw new BadRequestException("Phone already exists");
+        }
+
+        user.setName(request.name);
+        user.setEmail(request.email);
+        user.setPhone(request.phone);
+        if(request.password != null && !request.password.isBlank()){
+            String hashed = BCrypt.hashpw(request.password, BCrypt.gensalt());
+            user.setPassword(hashed);
+        }
+
+        Role oldRole = user.getRole();
+        if(request.role != null && !request.role.equals(oldRole)){
+            user.setRole(request.role);
+            driverProfileRepository.delete("user", user);
+            customerProfileRepository.delete("user", user);
+            switch (request.role) {
+                case DRIVER:
+                    DriverProfile driver = new DriverProfile();
+                    driver.setUser(user);
+                    driver.setVehicleType("DEFAULT");
+                    driver.setLicensePlate("DEFAULT");
+                    driverProfileRepository.persist(driver);
+                    break;
+                case CUSTOMER:
+                    CustomerProfile customer = new CustomerProfile();
+                    customer.setUser(user);
+                    customer.setAddress("DEFAULT");
+                    customerProfileRepository.persist(customer);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return mapToResponse(user);
+    }
 
     @Transactional
     public void delete(Long id){
@@ -107,8 +155,8 @@ public class UserService {
             throw new NotFoundException("User not found");
         }
 
-        // TODO: Perbaiki error: saat delete user, pastikan semua profile terhapus
-
+        driverProfileRepository.delete("user", user);
+        customerProfileRepository.delete("user", user);
 
         userRepository.delete(user);
     }
