@@ -124,8 +124,7 @@ public class UserService {
         Role oldRole = user.getRole();
         if(request.role != null && !request.role.equals(oldRole)){
             user.setRole(request.role);
-            driverProfileRepository.delete("user", user);
-            customerProfileRepository.delete("user", user);
+            deleteProfiles(user);
             switch (request.role) {
                 case DRIVER:
                     DriverProfile driver = new DriverProfile();
@@ -148,6 +147,18 @@ public class UserService {
         return mapToResponse(user);
     }
 
+    private void deleteProfiles(User user) {
+        DriverProfile driver = driverProfileRepository.find("user", user).firstResult();
+        if (driver != null) {
+            driverProfileRepository.delete(driver);
+        }
+
+        CustomerProfile customer = customerProfileRepository.find("user", user).firstResult();
+        if (customer != null) {
+            customerProfileRepository.delete(customer);
+        }
+    }
+
     @Transactional
     public void delete(Long id){
         User user = userRepository.findById(id);
@@ -155,8 +166,7 @@ public class UserService {
             throw new NotFoundException("User not found");
         }
 
-        driverProfileRepository.delete("user", user);
-        customerProfileRepository.delete("user", user);
+        deleteProfiles(user);
 
         userRepository.delete(user);
     }
